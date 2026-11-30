@@ -1,5 +1,6 @@
 (() => {
   const { chapters, terms, words } = window.INNOVATION_COURSE;
+  const examples = window.INNOVATION_EXAMPLES || {};
   const locales = ['en','ru','ko','uz'];
   const languageNames = ['English','Русский','한국어','O‘zbekcha'];
   const copy = {
@@ -20,6 +21,7 @@
     all:['All weeks','Все недели','전체 주차','Barcha haftalar'], search:['Search terms','Поиск по терминам','용어 검색','Atama qidirish'],
     empty:['No matching terms','Ничего не найдено','일치하는 용어 없음','Mos atama topilmadi'],
     scene:['Illustrated example','Сцена для понимания','예시 장면','Tasviriy misol'],
+    example:['Practical example','Пример на практике','실전 예시','Amaliy misol'],
     prev:['Previous','Назад','이전','Oldingi'], next:['Next','Далее','다음','Keyingi'],
     play:['Play scene','Проиграть сцену','장면 재생','Sahnani ijro etish'], pause:['Pause','Пауза','일시정지','To‘xtatish'],
     learned:['Mark reviewed','Отметить как пройденное','복습 완료 표시','Takrorlandi deb belgilash'],
@@ -95,9 +97,14 @@
   }
   function list() {
     const found = filtered();
-    return found.length ? found.map(term => `<a class="panel term-card" href="#/term/${term.id}">
-        <span class="term-icon" aria-hidden="true">${words[term.scene[0]][0]}</span><div><small>${txt('week')} ${term.week}</small>
-        <strong>${esc(local(term.title))}${reviewed.has(term.id)?' ✓':''}</strong></div></a>`).join('') : `<p>${txt('empty')}</p>`;
+    return found.length ? found.map(term => {
+      const photo = examples[term.id]?.photo;
+      const thumbnail = photo ? `<img class="term-thumbnail" src="assets/${esc(photo)}.webp" alt="" width="54" height="42" loading="lazy" decoding="async">`
+        : `<span class="term-icon" aria-hidden="true">${words[term.scene[0]][0]}</span>`;
+      return `<a class="panel term-card" href="#/term/${term.id}">
+        ${thumbnail}<div><small>${txt('week')} ${term.week}</small>
+        <strong>${esc(local(term.title))}${reviewed.has(term.id)?' ✓':''}</strong></div></a>`;
+    }).join('') : `<p>${txt('empty')}</p>`;
   }
   function renderTerms() {
     const current = byWeek.get(Number(route.id));
@@ -116,6 +123,15 @@
       <button data-action="scene-play">${txt(timer===null?'play':'pause')}</button><button data-action="scene-next"${termStep===term.scene.length-1?' disabled':''}>${txt('next')}</button></div>
       <output>${termStep+1} / ${term.scene.length}</output></div>`;
   }
+  function renderExample(term) {
+    const example = examples[term.id];
+    if (!example) return '';
+    const { text, photo, alt } = example;
+    return `<section class="panel detail term-example${photo ? ' has-photo' : ''}">
+      <div><h2>${txt('example')}</h2><p>${esc(local(text))}</p></div>
+      ${photo ? `<img src="assets/${esc(photo)}.webp" alt="${esc(local(alt))}" width="900" height="600" decoding="async">` : ''}
+    </section>`;
+  }
   function renderTerm(term) {
     const group = byWeek.get(term.week);
     const next = terms[terms.indexOf(term)+1];
@@ -123,6 +139,7 @@
       <article class="panel detail"><p class="reference">Schilling · ${txt('pages')} ${term.page}</p>
        <h1>${esc(local(term.title))}</h1>${lang!=='en' && local(term.title)!==term.title[0] ? `<details class="english"><summary>${txt('englishTerm')}</summary><p lang="en">${esc(term.title[0])}</p></details>` : ''}
        <p class="definition">${esc(local(term.meaning))}</p></article>
+       ${renderExample(term)}
        <section class="panel detail"><h2>${txt('scene')}</h2><div id="scenePane">${scene(term)}</div></section>
        <div class="buttons"><button class="primary" type="button" data-action="mark" aria-pressed="${reviewed.has(term.id)}">${txt(reviewed.has(term.id)?'done':'learned')}</button>
        ${next?`<a class="button secondary" href="#/term/${next.id}">${esc(local(next.title))}</a>`:''}<a class="button secondary" href="#/practice/${term.week}">${txt('practiceChapter')}</a></div>`;
